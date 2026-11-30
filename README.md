@@ -1,5 +1,8 @@
 # Nik's Macros
 
+[![Latest Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-macros/latest/module.zip?label=latest%20downloads)](https://github.com/nschoenwald/niks-macros/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-macros/module.zip?label=total%20downloads)](https://github.com/nschoenwald/niks-macros/releases)
+
 A collection of script macros for Foundry VTT V14, in two compendiums. Open a compendium, drag a macro to your hotbar
 (or import it) and run it. Most macros are meant for the GM.
 
