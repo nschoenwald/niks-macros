@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.6.1] - 2026-11-30
+### Changed
+- **Foundry 14.371**: Verified with Foundry 14.371. Nothing else changes.
+
 ## [14.6.0] - 2026-11-13
 ### Changed
 - The module is now called **Nik's Macros** (it was "Content: Macros") in the module list, the settings and the update whisper. Nothing else changes, and macros you already imported keep working.
