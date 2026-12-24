@@ -2,8 +2,9 @@
  * Grid Scaler - Foundry V14 (GM only)
  * Changes the grid size (pixels per square) of the scene you are viewing and moves everything with it.
  * 1. Makes a backup copy named "[Scene] ([old] px)".
- * 2. Scales scene size, grid size and offsets; token positions in the same update (avoids snapping).
- * 3. Moves walls, lights, sounds, tiles, drawings, notes and regions (all region shape types).
+ * 2. Scales scene size, background offset and grid size. Foundry itself repositions everything placed on the scene
+ *    (tokens, walls, lights, sounds, tiles, drawings, notes, regions) and the initial view, in the same update.
+ * 3. Scales the text size of drawings, which Foundry leaves as it is.
  * Light and sound radii are distances (ft, m…), not pixels, so they stay as they are.
  */
 
@@ -33,64 +34,37 @@ const targetSize = await foundry.applications.api.DialogV2.prompt({
   },
   rejectClose: false
 });
-if ( !Number.isFinite(targetSize) || (targetSize <= 0) ) return;
-if ( Math.round(targetSize) === Math.round(oldGridSize) ) {
-  return ui.notifications.info(`The grid is already ${oldGridSize} px.`);
+if ( !Number.isFinite(targetSize) ) return;
+const newGridSize = Math.round(targetSize);
+if ( newGridSize < CONST.GRID_MIN_SIZE ) {
+  return ui.notifications.warn(`The grid size must be at least ${CONST.GRID_MIN_SIZE} px.`);
 }
+if ( newGridSize === oldGridSize ) return ui.notifications.info(`The grid is already ${oldGridSize} px.`);
 
-const factor = Math.round(targetSize) / oldGridSize;
+const factor = newGridSize / oldGridSize;
 const round = v => Math.round(v * factor);
 
-// Region shapes: scale every pixel value, including nested ones (emanation base, polygon origin).
-// Grid shapes store grid offsets (rows/columns), which do not change.
-const PIXEL_KEYS = new Set(["x", "y", "width", "height", "radius", "radiusX", "radiusY", "length",
-  "innerWidth", "outerWidth"]);
-function scaleShape(shape) {
-  if ( shape.type === "grid" ) return shape;
-  for ( const [key, value] of Object.entries(shape) ) {
-    if ( PIXEL_KEYS.has(key) && Number.isFinite(value) ) shape[key] = round(value);
-    else if ( (key === "points") && Array.isArray(value) ) shape[key] = value.map(round);
-    else if ( (key === "origin" || key === "base") && value && (typeof value === "object") ) scaleShape(value);
-  }
-  return shape;
-}
-
 try {
-  ui.notifications.info(`Creating backup: ${scene.name} (${Math.round(oldGridSize)} px)`);
-  await scene.clone({ name: `${scene.name} (${Math.round(oldGridSize)} px)` }, { save: true });
+  ui.notifications.info(`Creating backup: ${scene.name} (${oldGridSize} px)`);
+  await scene.clone({ name: `${scene.name} (${oldGridSize} px)` }, { save: true });
 
-  const position = d => ({ _id: d.id, x: round(d.x), y: round(d.y) });
-  const updates = {
-    Wall: scene.walls.map(w => ({ _id: w.id, c: w.c.map(round) })),
-    AmbientLight: scene.lights.map(position),
-    AmbientSound: scene.sounds.map(position),
-    Tile: scene.tiles.map(t => ({ ...position(t), width: round(t.width), height: round(t.height) })),
-    Drawing: scene.drawings.map(d => {
-      const shape = d.shape.toObject();
-      for ( const key of ["width", "height", "radius"] ) if ( Number.isFinite(shape[key]) ) shape[key] = round(shape[key]);
-      if ( Array.isArray(shape.points) ) shape.points = shape.points.map(round);
-      return { ...position(d), shape, fontSize: Math.max(8, round(d.fontSize)) };
-    }),
-    Note: scene.notes.map(n => ({ ...position(n), iconSize: Math.max(32, round(n.iconSize || 40)) })),
-    Region: scene.regions.map(r => ({ _id: r.id, shapes: r.toObject().shapes.map(scaleShape) }))
-  };
+  const texts = scene.drawings.filter(d => d.text)
+    .map(d => ({ _id: d.id, fontSize: Math.clamp(round(d.fontSize), 8, 256) }));
 
-  // Scene size, grid and tokens in one update, so tokens are valid for the new grid immediately.
+  const width = round(scene.width);
   await scene.update({
-    width: round(scene.width),
+    width,
     height: round(scene.height),
-    "grid.size": Math.round(targetSize),
-    "grid.offsetX": round(scene.grid.offsetX ?? 0),
-    "grid.offsetY": round(scene.grid.offsetY ?? 0),
-    tokens: scene.tokens.map(position)
-  });
-
-  for ( const [documentName, data] of Object.entries(updates) ) {
-    if ( data.length ) await scene.updateEmbeddedDocuments(documentName, data);
-  }
+    shiftX: round(scene.shiftX),
+    shiftY: round(scene.shiftY),
+    "grid.size": newGridSize
+  }, { autoReposition: true });
+  // If repositioning fails, Foundry only shows a notification and leaves the scene size unchanged.
+  if ( scene.width !== width ) throw new Error("Foundry could not reposition the objects on the scene");
+  if ( texts.length ) await scene.updateEmbeddedDocuments("Drawing", texts);
 
   if ( canvas.scene === scene ) await canvas.animatePan({ x: scene.width / 2, y: scene.height / 2, scale: 0.2 });
-  ui.notifications.info(`Scene scaled from ${oldGridSize} px to ${Math.round(targetSize)} px.`);
+  ui.notifications.info(`Scene scaled from ${oldGridSize} px to ${newGridSize} px.`);
 } catch ( err ) {
   console.error("Grid Scaler |", err);
   ui.notifications.error(`Scaling failed: ${err.message}. The backup copy is untouched. See the console (F12).`);

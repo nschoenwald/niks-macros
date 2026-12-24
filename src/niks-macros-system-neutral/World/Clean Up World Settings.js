@@ -2,7 +2,8 @@
 // Lists world settings whose namespace has no matching package, grouped as:
 // - Uninstalled modules (pre-selected): the module is no longer installed.
 // - Disabled modules (not selected): the module is installed but turned off; its settings return when you enable it.
-// Settings of core, the system, the world itself (world scripts) and active modules are never listed.
+// Settings of core, the system, the world itself (world scripts) and active modules are never listed, and neither is any
+// setting that something in this world has registered, whatever name it uses.
 // A JSON backup of everything you delete is downloaded first.
 
 if ( !game.user.isGM ) return ui.notifications.warn("Only a GM can clean up world settings.");
@@ -12,6 +13,7 @@ const keep = new Set(["core", game.system.id, game.world.id]);
 const groups = new Map(); // namespace -> { status, docs }
 
 for ( const setting of game.settings.storage.get("world") ) {
+  if ( game.settings.settings.has(setting.key) ) continue; // in use
   const namespace = setting.key.split(".")[0];
   if ( keep.has(namespace) ) continue;
   const module = game.modules.get(namespace);
@@ -59,6 +61,12 @@ const selected = await foundry.applications.api.DialogV2.prompt({
 if ( !selected?.length ) return;
 
 const docs = selected.flatMap(ns => groups.get(ns)?.docs ?? []);
+const ok = await foundry.applications.api.DialogV2.confirm({
+  window: { title: "Clean Up World Settings", icon: "fa-solid fa-broom" },
+  content: `<p>Delete <strong>${docs.length}</strong> setting(s) from ${selected.length} module(s)?</p>
+    <p class="hint">A JSON backup is downloaded first.</p>`
+});
+if ( !ok ) return;
 foundry.utils.saveDataToFile(
   JSON.stringify({ world: game.world.id, date: new Date().toISOString(), settings: docs.map(d => d.toObject()) },
     null, 2),

@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import process from "node:process";
 import path from "node:path";
-import { PACKS, SRC_DIR, loadClassicLevel, stableJSON } from "./lib.mjs";
+import { PACKS, SRC_DIR, loadClassicLevel, readPack, stableJSON } from "./lib.mjs";
 
 const ClassicLevel = loadClassicLevel();
 const checkOnly = process.argv.includes("--check");
@@ -46,20 +46,12 @@ function readSource(packName) {
   ]);
 }
 
-async function readPack(packPath) {
-  const db = new ClassicLevel(packPath, { valueEncoding: "json" });
-  const docs = new Map();
-  for await ( const [key, doc] of db.iterator() ) docs.set(key, doc);
-  await db.close();
-  return docs;
-}
-
 const normalise = doc => stableJSON(doc);
 
 let differences = 0;
 for ( const pack of PACKS ) {
   const source = readSource(pack.name);
-  const current = await readPack(pack.path);
+  const current = await readPack(ClassicLevel, pack.path);
   const changed = [...new Set([...source.keys(), ...current.keys()])].filter(k => {
     const a = source.get(k);
     const b = current.get(k);

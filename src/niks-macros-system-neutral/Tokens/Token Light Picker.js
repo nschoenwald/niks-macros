@@ -1,9 +1,16 @@
 // Token Light Picker - Foundry V14
-// Gives the selected tokens a light source. Ranges are in feet (D&D 5e values); the coloured edge of each button
-// shows the light's colour. The dialog stays open, so you can try several lights.
+// Gives the selected tokens a light source. Ranges are D&D 5e values in feet, converted on scenes measured in metres
+// (5 ft = 1.5 m). The coloured edge of each button shows the light's colour. The dialog stays open, so you can try
+// several lights.
 
 const selected = canvas.tokens.controlled;
 if ( !selected.length ) return ui.notifications.warn("Select at least one token.");
+const ids = selected.map(t => t.id);
+
+const scene = canvas.scene; // the dialog stays open, and the viewed scene can change meanwhile
+const metric = /^(m|meters?|metres?)$/i.test(scene.grid.units.trim());
+const range = feet => (metric ? Math.round(feet * 3) / 10 : feet);
+const hintText = hint => (metric ? hint.replace(/(\d+) ft/g, (_m, feet) => `${range(Number(feet))} m`) : hint);
 
 const torch = (speed, intensity) => ({ type: "torch", speed, intensity });
 const lights = [
@@ -32,8 +39,10 @@ const lights = [
 ];
 
 async function apply(light) {
-  const updates = selected.map(t => ({ _id: t.id, light: light.config }));
-  await canvas.scene.updateEmbeddedDocuments("Token", updates);
+  const config = { ...light.config, dim: range(light.config.dim), bright: range(light.config.bright) };
+  const updates = ids.filter(id => scene.tokens.has(id)).map(_id => ({ _id, light: config }));
+  if ( !updates.length ) return ui.notifications.warn("The selected tokens no longer exist.");
+  await scene.updateEmbeddedDocuments("Token", updates);
   ui.notifications.info(`${light.label} set on ${updates.length} token(s).`);
 }
 
@@ -44,7 +53,7 @@ content.innerHTML = `
     .nm-light-picker .form-footer { display: grid; grid-template-columns: 1fr 1fr; gap: 0.375rem; }
     .nm-light-picker .form-footer button { border-left-width: 6px; justify-content: flex-start; }
   </style>
-  <p class="hint">${selected.length} token(s) selected. Click a light to apply it; the dialog stays open.</p>`;
+  <p class="hint">${ids.length} token(s) selected. Click a light to apply it; the dialog stays open.</p>`;
 
 const dialog = new foundry.applications.api.DialogV2({
   window: { title: "Token Light Picker", icon: "fa-solid fa-lightbulb" },
@@ -54,7 +63,7 @@ const dialog = new foundry.applications.api.DialogV2({
   content,
   buttons: [
     ...lights.map(l => ({
-      action: l.id, label: l.label, icon: l.icon, type: "button", tooltip: l.hint,
+      action: l.id, label: l.label, icon: l.icon, type: "button", tooltip: hintText(l.hint),
       style: l.color ? { "border-left-color": l.color } : {},
       callback: () => apply(l)
     })),

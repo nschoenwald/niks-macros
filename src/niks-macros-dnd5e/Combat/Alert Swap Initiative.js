@@ -1,6 +1,7 @@
 // Alert: Swap Initiative - Foundry V14 + D&D 5e 6.x
 // For the Alert feat (2024): swaps the initiative of a player character who has Alert with another player
 // character in the current combat. Both must have rolled initiative. Only player characters are offered.
+// Run by a GM, or by a player who owns both characters.
 
 const combat = game.combat;
 if ( !combat ) return ui.notifications.warn("There is no active combat.");
@@ -8,9 +9,10 @@ if ( !combat ) return ui.notifications.warn("There is no active combat.");
 const esc = foundry.utils.escapeHTML;
 const pcs = combat.combatants.filter(c => c.actor?.type === "character");
 const alert = pcs.filter(c => c.actor.itemTypes.feat.some(f => f.system.identifier === "alert"));
-const others = pcs.filter(c => !alert.includes(c));
 if ( !alert.length ) return ui.notifications.warn("No player character with the Alert feat is in this combat.");
-if ( !others.length ) return ui.notifications.warn("There is no other player character to swap with.");
+if ( pcs.length < 2 ) return ui.notifications.warn("There is no other player character to swap with.");
+
+const firstOther = pcs.find(c => c !== alert[0]);
 
 const init = c => (Number.isFinite(c.initiative) ? Math.round(c.initiative * 100) / 100 : "—");
 const card = (c, group, checked) => `
@@ -36,7 +38,7 @@ content.innerHTML = `
   </style>
   <div class="nm-alert">
     <fieldset><legend>Character with Alert</legend>${alert.map((c, i) => card(c, "a", i === 0)).join("")}</fieldset>
-    <fieldset><legend>Swap with</legend>${others.map((c, i) => card(c, "b", i === 0)).join("")}</fieldset>
+    <fieldset><legend>Swap with</legend>${pcs.map(c => card(c, "b", c === firstOther)).join("")}</fieldset>
   </div>`;
 
 const pick = await foundry.applications.api.DialogV2.prompt({
@@ -51,11 +53,17 @@ const pick = await foundry.applications.api.DialogV2.prompt({
   }
 });
 if ( !pick?.a || !pick?.b ) return;
+if ( pick.a === pick.b ) return ui.notifications.warn("Choose two different characters.");
 
 const a = combat.combatants.get(pick.a);
 const b = combat.combatants.get(pick.b);
 if ( !Number.isFinite(a?.initiative) || !Number.isFinite(b?.initiative) ) {
   return ui.notifications.warn("Both characters must have rolled initiative.");
+}
+const notOwned = [a, b].filter(c => !c.isOwner);
+if ( notOwned.length ) {
+  return ui.notifications.warn(`You can't change the initiative of ${notOwned.map(c => c.name).join(", ")}. `
+    + "Ask a GM to run this macro.");
 }
 
 await combat.updateEmbeddedDocuments("Combatant", [

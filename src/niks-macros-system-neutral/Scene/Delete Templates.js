@@ -87,6 +87,12 @@ const ids = await foundry.applications.api.DialogV2.wait({
 });
 if ( !ids?.length ) return;
 
+const ok = await foundry.applications.api.DialogV2.confirm({
+  window: { title: "Delete Templates", icon: "fa-solid fa-draw-polygon" },
+  content: `<p>Delete <strong>${ids.length}</strong> template(s)? This can't be undone.</p>`
+});
+if ( !ok ) return;
+
 try {
   await scene.deleteEmbeddedDocuments("Region", ids);
   ui.notifications.info(`Deleted ${ids.length} template(s).`);

@@ -94,6 +94,8 @@ const ids = await foundry.applications.api.DialogV2.wait({
       const q = form.elements.search.value.toLowerCase().trim();
       form.querySelectorAll(".nm-list label").forEach(l => { l.hidden = !l.textContent.toLowerCase().includes(q); });
     });
+    // Enter in the search field would press Convert.
+    form.elements.search.addEventListener("keydown", event => { if ( event.key === "Enter" ) event.preventDefault(); });
     form.querySelectorAll("[data-select]").forEach(b => b.addEventListener("click", () => {
       form.querySelectorAll(".nm-list label:not([hidden]) input").forEach(i => { i.checked = b.dataset.select === "all"; });
       update();

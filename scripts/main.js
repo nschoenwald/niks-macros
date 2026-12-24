@@ -9,6 +9,7 @@
  *   edited in the world is left alone and listed in the summary.
  * - The script and (if it wasn't changed in the world) the icon are updated. The copy keeps its id, so hotbar slots
  *   stay, and its name, folder and permissions.
+ * - Copies of a macro that was merged into another one get the script of its replacement (see REPLACED_MACROS).
  * - Runs once per module version, on the active GM's client only. Can be switched off in the module settings.
  */
 import { fingerprint } from "./fingerprint.mjs";
@@ -16,6 +17,11 @@ import KNOWN_VERSIONS from "./known-versions.mjs";
 
 const MODULE_ID = "niks-macros";
 const SOURCE_PREFIX = `Compendium.${MODULE_ID}.`;
+
+/** Macros that were merged into another one: old macro id -> id of its replacement in the same compendium. */
+const REPLACED_MACROS = {
+  HRIPBwCQKFRhaTjS: "jhX4KutKR9SAPTo9" // Roll NPC HP (Scene) -> Roll NPC HP, 14.7.0
+};
 
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "autoUpdate", {
@@ -67,9 +73,14 @@ async function updateImportedMacros() {
   const updated = [];
   const edited = [];
   for ( const macro of linked ) {
-    const source = sources.get(macro._stats.compendiumSource);
+    const linkedUuid = macro._stats.compendiumSource;
+    const linkedId = linkedUuid.split(".").at(-1);
+    const replacementId = REPLACED_MACROS[linkedId];
+    const source = sources.get(replacementId ? linkedUuid.replace(linkedId, replacementId) : linkedUuid);
     if ( !source ) continue; // removed from the compendium, or a pack of another system
-    const known = KNOWN_VERSIONS[source.id] ?? { scripts: [], icons: [] };
+    // A copy of a replaced macro can hold a version of the old macro or, after an update, of its replacement.
+    const history = [linkedId, source.id].map(id => KNOWN_VERSIONS[id]).filter(Boolean);
+    const known = { scripts: history.flatMap(h => h.scripts), icons: history.flatMap(h => h.icons) };
     const update = {};
 
     const script = fingerprint(macro.command);

@@ -1,8 +1,9 @@
 // Remove Duplicate Walls - Foundry V14 (GM only)
 // Finds walls with exactly the same coordinates (optionally also reversed) and removes the extras.
 // Which wall stays:
-// - A door always wins over a plain wall at the same spot (a plain wall under a door would block the open door).
-// - Exact copies (same settings) are removed.
+// - A door wins over a plain wall at the same spot (a plain wall under a door would block the open door), but only if
+//   the door is on every scene level the wall is on.
+// - Exact copies (same settings) are removed. One-way walls only count as copies if they block the same side.
 // - Overlapping walls with different settings (e.g. two doors, or different sight/light/sound) are NOT touched;
 //   they are listed in the report so you can check them yourself.
 // Dry Run is on by default, and a JSON backup of the affected walls can be downloaded.
@@ -43,16 +44,36 @@ if ( !opts ) return;
 const scenes = opts.scope === "current" ? [canvas.scene].filter(Boolean) : game.scenes.contents;
 if ( !scenes.length ) return ui.notifications.warn("There is no scene to scan.");
 
-const coordsKey = c => {
-  const fwd = c.join(",");
-  if ( !opts.treatReversed ) return fwd;
-  const rev = [c[2], c[3], c[0], c[1]].join(",");
-  return fwd < rev ? fwd : rev;
+const { LEFT, RIGHT } = CONST.EDGE_DIRECTIONS;
+// Coordinates in a fixed order, and whether they had to be reversed for it.
+const orient = c => {
+  const forward = c.join(",");
+  const reverse = [c[2], c[3], c[0], c[1]].join(",");
+  const reversed = opts.treatReversed && (reverse < forward);
+  return { key: reversed ? reverse : forward, reversed };
 };
 // Everything except id, coordinates and stats: two walls with the same signature behave identically.
-const signature = w => {
+// The blocked side of a one-way wall depends on its drawing direction, so it flips along with the coordinates.
+const signature = (w, reversed) => {
   const { _id, c, _stats, ...rest } = w.toObject();
+  if ( reversed && (rest.dir === LEFT) ) rest.dir = RIGHT;
+  else if ( reversed && (rest.dir === RIGHT) ) rest.dir = LEFT;
+  rest.levels = [...(rest.levels ?? [])].sort();
   return JSON.stringify(rest);
+};
+// A wall without levels is on every level.
+const levelsOf = w => [...(w.levels ?? [])];
+const shareLevel = (a, b) => {
+  const [la, lb] = [levelsOf(a), levelsOf(b)];
+  return !la.length || !lb.length || la.some(l => lb.includes(l));
+};
+// Heights set by the Wall Height module, compared as they are.
+const height = w => JSON.stringify(w.flags?.["wall-height"] ?? null);
+// Is this plain wall fully replaced by the door, on every level it is on?
+const coveredByDoor = (door, w) => {
+  if ( !door.door || w.door || (height(door) !== height(w)) ) return false;
+  const [doorLevels, wallLevels] = [levelsOf(door), levelsOf(w)];
+  return !doorLevels.length || (!!wallLevels.length && wallLevels.every(l => doorLevels.includes(l)));
 };
 
 const report = [];
@@ -65,21 +86,22 @@ for ( const scene of scenes ) {
   const groups = new Map();
   for ( const w of scene.walls ) {
     if ( w.c?.length !== 4 ) continue;
-    const key = coordsKey(w.c);
+    const { key, reversed } = orient(w.c);
     if ( !groups.has(key) ) groups.set(key, []);
-    groups.get(key).push(w);
+    groups.get(key).push({ w, sig: signature(w, reversed) });
   }
 
   const toDelete = [];
   let conflicts = 0;
   for ( const walls of groups.values() ) {
     if ( walls.length < 2 ) continue;
-    const keeper = walls.find(w => w.door) ?? walls[0];
-    const keeperSig = signature(keeper);
-    for ( const w of walls ) {
-      if ( w === keeper ) continue;
-      if ( (signature(w) === keeperSig) || (keeper.door && !w.door) ) toDelete.push(w);
-      else conflicts++;
+    const kept = [];
+    for ( const entry of [...walls.filter(e => e.w.door), ...walls.filter(e => !e.w.door)] ) {
+      if ( kept.some(k => (k.sig === entry.sig) || coveredByDoor(k.w, entry.w)) ) toDelete.push(entry.w);
+      else {
+        if ( kept.some(k => shareLevel(k.w, entry.w)) ) conflicts++;
+        kept.push(entry);
+      }
     }
   }
 

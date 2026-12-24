@@ -192,11 +192,13 @@
     });
   }
 
-  // Necrotic total of the most recent damage roll in chat (all damage if it has no necrotic part).
+  // Necrotic total of the most recent damage roll in chat (all damage if it has no necrotic part). Healing rolls use the
+  // same roll class and are skipped.
   function lastNecroticDamage() {
     const messages = game.messages.contents;
+    const isHealing = r => (r.options.type ?? r.options.types?.[0]) in CONFIG.DND5E.healingTypes;
     for ( let i = messages.length - 1; i >= Math.max(0, messages.length - 50); i-- ) {
-      const rolls = messages[i].rolls.filter(r => r instanceof CONFIG.Dice.DamageRoll);
+      const rolls = messages[i].rolls.filter(r => (r instanceof CONFIG.Dice.DamageRoll) && !isHealing(r));
       if ( !rolls.length ) continue;
       const isNecrotic = r => (r.options.type === "necrotic") || r.options.types?.includes("necrotic");
       const pick = rolls.some(isNecrotic) ? rolls.filter(isNecrotic) : rolls;

@@ -1,0 +1,35 @@
+name: Check Packs
+
+# Makes sure src/, packs/ and scripts/known-versions.mjs belong together. Also runs before every release (release.yml).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # known-versions.mjs reads the packs of every commit
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install classic-level
+        run: npm install --no-save --no-package-lock classic-level@3.0.0
+
+      - name: packs/ matches src/
+        run: node tools/pack.mjs --check
+
+      - name: known-versions.mjs is complete
+        run: node tools/known-versions.mjs --check

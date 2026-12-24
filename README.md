@@ -38,6 +38,7 @@ version of the module comes out:
 - A macro whose script you changed in your world is never overwritten. It's listed in the whisper instead; import it
   again from the compendium if you want the new version.
 - Macros you made by copying the code into a new macro aren't linked to the compendium, so they aren't updated.
+- Foundry asks a GM to approve script macros imported by players below the Trusted role before they can run.
 - You can turn this off in the module settings (**Update imported macros automatically**).
 
 ## Nik's Macros (System-neutral)
@@ -60,7 +61,7 @@ Works in any game system.
 | Grid Scaler | Changes the grid size of the scene you are viewing and moves everything on it (tokens, walls, lights, sounds, tiles, drawings, notes, regions), after making a backup copy. Light and sound ranges stay the same. |
 | Lock / Unlock Drawings & Tiles | Locks or unlocks every drawing and tile on the scene. |
 | Refresh Scene Thumbnails | Regenerates the thumbnails of the world's scenes and of the scenes in the world's own compendiums. |
-| Remove Duplicate Walls | Removes walls with identical coordinates, keeping doors over plain walls and leaving walls with different settings alone. Dry run and JSON backup included. |
+| Remove Duplicate Walls | Removes walls with identical coordinates, keeping doors over plain walls on the same levels and leaving walls with different settings alone. Dry run and JSON backup included. |
 | Scale Tile to Image Size | Resizes the selected tile to its image's size times a factor. |
 | Simplify Region Shapes | Rebuilds the selected regions (or all on the scene) from the fewest shapes that cover the same area: overlapping shapes merge into one polygon, holes are cut in, and shapes or holes that change nothing are dropped. Shapes that touch nothing else stay as they are; tiny slivers can be removed. The old shapes are kept on each region, and Restore puts them back. |
 | Set Scene Transitions | Sets one transition effect (or none) and duration (500–10,000 ms) on every scene. |
@@ -70,7 +71,7 @@ Works in any game system.
 | Macro | What it does |
 |---|---|
 | Copy Token Settings to NPCs | Copies the name and bar display, bars, disposition, vision and detection modes (optionally the image scale) of one selected token to the NPC tokens on this scene or all scenes, after a preview. |
-| Token Light Picker | Gives the selected tokens a light source: torch, lamp, lanterns, Light cantrip and more. |
+| Token Light Picker | Gives the selected tokens a light source: torch, lamp, lanterns, Light cantrip and more. Ranges are converted on scenes measured in metres. |
 | Token Size Picker | Sets the size of the selected tokens from Tiny (½ square) to Gargantuan; Small tokens are shown at 80 %. |
 
 ### World
@@ -89,17 +90,17 @@ For the D&D 5e system.
 
 | Macro | What it does |
 |---|---|
-| Alert: Swap Initiative | Swaps the initiative of a player character with the Alert feat and another player character. |
-| Battle Medic | The selected healer treats a character: the patient spends one Hit Die, healed for the roll (1s rerolled) plus the healer's Proficiency Bonus. |
-| Tandem Footwork | Rolls the bard's Bardic Inspiration die and adds it to the initiative of allies, optionally only those within 30 ft of the selected bard. |
+| Alert: Swap Initiative | Swaps the initiative of a player character with the Alert feat and another player character. Run by a GM, or a player who owns both. |
+| Battle Medic | The selected healer treats a character: the patient spends one Hit Die, healed for the roll (1s rerolled) plus the healer's Proficiency Bonus. Players can only treat characters they own; a GM can treat everyone. |
+| Tandem Footwork | Rolls the bard's Bardic Inspiration die and adds it to the initiative of allies, optionally only those within 30 ft of the selected bard. Run by a GM, or a player who owns all of them. |
 
 ### Hit Points
 
 | Macro | What it does |
 |---|---|
 | Monster HP Calculator | Whispers a table of average HP for a range of Hit Dice, using the open NPC sheet as defaults. Click a formula to roll it. |
-| Roll NPC HP (Scene / Selected) | Rolls new HP from the HP formula for the unlinked NPC tokens on the scene or the selected ones, and whispers the results. |
-| Scale NPC HP | Scales current and/or maximum HP of the selected NPCs by a percentage of their original HP; 100 % restores it. |
+| Roll NPC HP | Rolls new HP from the HP formula for the selected unlinked NPC tokens or all on the scene, and whispers the results. |
+| Scale NPC HP | Scales current and/or maximum HP of the selected NPCs by a percentage of their original HP; 100 % restores it. Damage taken in between is kept in proportion. |
 
 ### Drain & Buffs
 
@@ -130,6 +131,9 @@ folder), sorted like the compendium folders. The compendiums in `packs/` are bui
 - `node tools/pack.mjs` builds the packs from `src/`, `node tools/unpack.mjs` does the reverse.
 - `node tools/pack.mjs --check` reports whether both match. `node tools/lint.mjs` lints the macros.
 - `node tools/known-versions.mjs` records every version of every macro the module has shipped (from the git history),
-  so the automatic update can tell an outdated macro from one that was edited in a world. Run it before each release.
+  so the automatic update can tell an outdated macro from one that was edited in a world. Run it before each release
+  (`--check` only reports whether it is up to date).
+
+`pack.mjs --check` and `known-versions.mjs --check` also run on GitHub for every push and before every release.
 
 Both pack tools need Foundry to be closed and the `classic-level` package (`npm install classic-level`).

@@ -1,6 +1,7 @@
 // Shared helpers for the pack tools. No dependencies besides classic-level (LevelDB), which is resolved from this repo's
-// node_modules first and from a local Foundry install (../FoundryVTT-Node-14.370) second.
+// node_modules first and from a local Foundry V14+ install (../FoundryVTT-Node-<version>) second.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -13,20 +14,47 @@ export const PACKS = (() => {
   return manifest.packs.map(p => ({ name: p.name, path: path.join(ROOT, p.path) }));
 })();
 
+/**
+ * Load classic-level. Foundry installs are tried oldest first: macOS blocks the native module of every new install until
+ * it is allowed once, so the oldest one is the most likely to work already.
+ */
 export function loadClassicLevel() {
-  const candidates = [
-    path.join(ROOT, "package.json"),
-    path.join(ROOT, "..", "FoundryVTT-Node-14.370", "package.json")
-  ];
-  for ( const base of candidates ) {
+  const parent = path.join(ROOT, "..");
+  const installs = fs.readdirSync(parent)
+    .filter(name => Number(name.match(/^FoundryVTT-Node-(\d+)\./)?.[1]) >= 14)
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+    .map(name => path.join(parent, name));
+  const problems = [];
+  for ( const base of [ROOT, ...installs] ) {
     try {
-      return createRequire(base)("classic-level").ClassicLevel;
-    } catch {
-      // try the next location
+      return createRequire(path.join(base, "package.json"))("classic-level").ClassicLevel;
+    } catch ( err ) {
+      const reason = err.code === "MODULE_NOT_FOUND" ? "not installed" : err.message.slice(0, 300);
+      problems.push(`  ${base}: ${reason}`);
     }
   }
-  throw new Error("classic-level not found. Run `npm install classic-level` in the repo, or keep a Foundry install "
-    + "at ../FoundryVTT-Node-14.370.");
+  throw new Error(`classic-level could not be loaded:\n${problems.join("\n")}\n`
+    + "Run `npm install --no-save classic-level` in the repo, or keep a Foundry install next to it. If macOS blocked the "
+    + "file, allow it in System Settings > Privacy & Security and try again.");
+}
+
+/**
+ * Read every document of a pack from a temporary copy: opening a LevelDB rewrites its MANIFEST and log files, which are
+ * tracked in git.
+ * @returns {Promise<Map<string, object>>} database key -> document
+ */
+export async function readPack(ClassicLevel, packPath) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "niks-macros-pack-"));
+  try {
+    fs.cpSync(packPath, tmp, { recursive: true });
+    const db = new ClassicLevel(tmp, { valueEncoding: "json" });
+    const docs = new Map();
+    for await ( const [key, doc] of db.iterator() ) docs.set(key, doc);
+    await db.close();
+    return docs;
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 /** A file-system-safe name: keeps spaces and most punctuation, replaces path separators and reserved characters. */

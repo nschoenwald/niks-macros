@@ -2,12 +2,13 @@
 // current packs/ folder. Writes scripts/known-versions.mjs, which the in-game updater uses to tell an outdated but
 // unchanged imported macro (safe to update) from one that was edited in the world (left alone).
 // Run before every release, after tools/pack.mjs:  node tools/known-versions.mjs
+//                                                  node tools/known-versions.mjs --check    only report missing versions
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { execFileSync } from "node:child_process";
-import { PACKS, ROOT, loadClassicLevel } from "./lib.mjs";
+import { PACKS, ROOT, loadClassicLevel, readPack } from "./lib.mjs";
 import { fingerprint } from "../scripts/fingerprint.mjs";
 
 const ClassicLevel = loadClassicLevel();
@@ -19,15 +20,13 @@ async function collect(packsRoot, label) {
   for ( const pack of PACKS ) {
     const dir = path.join(packsRoot, path.relative(ROOT, pack.path));
     if ( !fs.existsSync(path.join(dir, "CURRENT")) ) continue;
-    const db = new ClassicLevel(dir, { valueEncoding: "json" });
-    for await ( const [key, doc] of db.iterator() ) {
+    for ( const [key, doc] of await readPack(ClassicLevel, dir) ) {
       if ( !key.startsWith("!macros!") ) continue;
       const entry = known[doc._id] ??= { scripts: new Set(), icons: new Set() };
       entry.scripts.add(fingerprint(doc.command));
       if ( doc.img ) entry.icons.add(doc.img);
       count++;
     }
-    await db.close();
   }
   console.log(`${label}: ${count} macros`);
 }
@@ -47,6 +46,16 @@ try {
   fs.rmSync(tmpRoot, { recursive: true, force: true });
 }
 await collect(ROOT, "working tree");
+
+// The file may list more than the history does (e.g. after a commit was amended), but never less.
+if ( process.argv.includes("--check") ) {
+  const { default: recorded } = await import("../scripts/known-versions.mjs");
+  const missing = Object.entries(known).filter(([id, { scripts, icons }]) =>
+    [...scripts].some(s => !recorded[id]?.scripts.includes(s)) || [...icons].some(i => !recorded[id]?.icons.includes(i)));
+  for ( const [id] of missing ) console.log(`Missing versions of macro ${id}`);
+  console.log(missing.length ? "Run `node tools/known-versions.mjs`." : "scripts/known-versions.mjs is complete.");
+  process.exit(missing.length ? 1 : 0);
+}
 
 const data = Object.fromEntries(Object.keys(known).sort().map(id => [id, {
   scripts: [...known[id].scripts].sort(),

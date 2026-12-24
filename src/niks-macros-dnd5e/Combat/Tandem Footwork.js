@@ -2,7 +2,8 @@
  * Tandem Footwork - Foundry V14 + D&D 5e 6.x (College of Dance, 2024)
  * Rolls the bard's Bardic Inspiration die and adds it to the initiative of the bard and of allies (player characters
  * and friendly tokens) in the current combat. Select the bard's token: the die is read from the bard's scale value,
- * and only allies within 30 ft of the bard are included (can be turned off).
+ * and only allies within 30 ft (9 m on metric scenes) of the bard are included (can be turned off).
+ * Run by a GM, or by a player who owns every ally involved.
  * Not done automatically: spending the Bardic Inspiration use, and checking that allies can see or hear the bard.
  */
 
@@ -24,6 +25,8 @@ function inspirationDie(actor) {
 const detected = inspirationDie(bard);
 const dice = ["d6", "d8", "d10", "d12"];
 const esc = foundry.utils.escapeHTML;
+const metric = /^(m|meters?|metres?)$/i.test(canvas.scene?.grid.units.trim() ?? "");
+const reach = metric ? 9 : 30;
 
 const result = await foundry.applications.api.DialogV2.prompt({
   window: { title: "Tandem Footwork", icon: "fa-solid fa-person-running" },
@@ -39,7 +42,7 @@ const result = await foundry.applications.api.DialogV2.prompt({
       </div>
     </div>
     <label class="checkbox"><input type="checkbox" name="inRange" ${bardToken ? "checked" : "disabled"}>
-      Only allies within 30 ft of the selected bard token</label>`,
+      Only allies within ${reach} ${metric ? "m" : "ft"} of the selected bard token</label>`,
   rejectClose: false,
   ok: {
     label: "Roll & Apply",
@@ -54,13 +57,18 @@ const inRange = combatant => {
   const token = combatant.token?.object;
   if ( !token ) return false; // on another scene
   if ( token === bardToken ) return true;
-  return canvas.grid.measurePath([bardToken.center, token.center]).distance <= 30;
+  return canvas.grid.measurePath([bardToken.center, token.center]).distance <= reach;
 };
 
 const allies = combat.combatants.filter(c => c.actor && Number.isFinite(c.initiative)
   && ((c.actor.type === "character") || (c.token?.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY))
   && inRange(c));
 if ( !allies.length ) return ui.notifications.warn("No allies with rolled initiative found.");
+const notOwned = allies.filter(c => !c.isOwner);
+if ( notOwned.length ) {
+  return ui.notifications.warn(`You can't change the initiative of ${notOwned.map(c => c.name).join(", ")}. `
+    + "Ask a GM to run this macro.");
+}
 
 const roll = await new Roll(`1${result.die}`).evaluate();
 await roll.toMessage({

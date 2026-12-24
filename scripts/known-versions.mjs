@@ -3,6 +3,7 @@
 export default {
   "0Ej9fLMA9AxvEKsE": {
     "scripts": [
+      "1ed613c5fd4740",
       "1f0740d884edb2",
       "2eeb72c9b943e",
       "408db9b168302"
@@ -14,6 +15,7 @@ export default {
   },
   "2coLCuJoNf6aCdSe": {
     "scripts": [
+      "1422e3b90a6659",
       "16c82ac4329b43",
       "6e277b763b8c7"
     ],
@@ -45,7 +47,8 @@ export default {
     "scripts": [
       "16954e6946ecee",
       "1f4e2cfc5a5695",
-      "416098c01eef4"
+      "416098c01eef4",
+      "af22e916d7ca0"
     ],
     "icons": [
       "icons/magic/time/clock-spinning-gold-pink.webp"
@@ -53,6 +56,7 @@ export default {
   },
   "K8b9y5Y8wA16yR7b": {
     "scripts": [
+      "1aa08530e57873",
       "51ea6ab407500",
       "7b15d0766fae9"
     ],
@@ -63,7 +67,8 @@ export default {
   "L0lU0ZQcDHyIN8Th": {
     "scripts": [
       "115b5d1fa5b04d",
-      "12ed3458739758"
+      "12ed3458739758",
+      "beccc5307f1e7"
     ],
     "icons": [
       "icons/magic/time/arrows-circling-green.webp"
@@ -160,6 +165,7 @@ export default {
   "erAi1ft0hYRmK1W2": {
     "scripts": [
       "1260391e043dc5",
+      "6e662f7e06ec",
       "77207a0dced8e"
     ],
     "icons": [
@@ -179,6 +185,7 @@ export default {
   },
   "hhxoRSqyPzzeNHqL": {
     "scripts": [
+      "1aff0925d3d22d",
       "1d165264cca588",
       "e166504667564",
       "f1ddaffc902ef"
@@ -190,6 +197,7 @@ export default {
   "i44rHcghkok5DJXv": {
     "scripts": [
       "148aac8ab7204f",
+      "2d911a0dddb81",
       "90319a0328960",
       "c5445e5281a62"
     ],
@@ -201,7 +209,8 @@ export default {
     "scripts": [
       "1e430ddc622e21",
       "4b98c461b4877",
-      "59188dc51e29e"
+      "59188dc51e29e",
+      "b02eb2ae92fd9"
     ],
     "icons": [
       "icons/skills/movement/arrows-up-trio-red.webp"
@@ -218,6 +227,7 @@ export default {
   "jhX4KutKR9SAPTo9": {
     "scripts": [
       "1307f7e16c8f23",
+      "e3f847d722b6d",
       "ff87deb30f5fe"
     ],
     "icons": [
@@ -229,7 +239,8 @@ export default {
     "scripts": [
       "11497f966d5b9a",
       "118d30477eb0e3",
-      "4c3cb000f4aef"
+      "4c3cb000f4aef",
+      "71dfd95dd4173"
     ],
     "icons": [
       "icons/magic/control/hypnosis-mesmerism-eye.webp"
@@ -237,6 +248,7 @@ export default {
   },
   "lG22ZK4gN1q6nqD3": {
     "scripts": [
+      "1e33f1255eebd8",
       "1fbb5b46d3d243",
       "b5ce83fe9a803"
     ],
@@ -256,6 +268,7 @@ export default {
   "oK91y0mGE5qaarpi": {
     "scripts": [
       "162579dc95a19d",
+      "199f9bce565d50",
       "951fe86f6232"
     ],
     "icons": [
@@ -266,7 +279,8 @@ export default {
     "scripts": [
       "196735b0dde777",
       "2ae158d7cf248",
-      "4bc5c884c50d7"
+      "4bc5c884c50d7",
+      "5ebc278b4ed4c"
     ],
     "icons": [
       "icons/magic/perception/eye-winged-pink.webp"
@@ -275,6 +289,7 @@ export default {
   "t5GrK30YdDqM5Ld6": {
     "scripts": [
       "1c863d0d4bfae2",
+      "4a15c3de4b369",
       "c8c84c9ecb709"
     ],
     "icons": [
@@ -285,6 +300,7 @@ export default {
     "scripts": [
       "1934b7c3d62504",
       "2dd5627a99703",
+      "3111b8c9900cc",
       "d52ecabb0fdcf"
     ],
     "icons": [

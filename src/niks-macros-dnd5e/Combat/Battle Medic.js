@@ -2,6 +2,7 @@
  * Battle Medic - Foundry V14 + D&D 5e 6.x (Healer feat, 2024)
  * The healer is the selected token's actor (or your assigned character). The patient expends ONE of their Hit
  * Point Dice; the healer rolls it (rerolling a 1, from Healing Rerolls) and adds the HEALER's Proficiency Bonus.
+ * Only patients you own are offered (a GM can treat everyone), because their HP and Hit Dice are changed.
  * Not tracked: the once-per-short-rest limit per patient, and reach.
  */
 
@@ -18,7 +19,9 @@ for ( const t of game.user.targets ) if ( t.actor ) candidates.add(t.actor);
 const targetIds = new Set([...game.user.targets].map(t => t.actor?.uuid));
 
 const options = [];
+const notOwned = [];
 for ( const actor of candidates ) {
+  if ( !actor.isOwner ) { notOwned.push(actor.name); continue; }
   for ( const cls of actor.itemTypes.class ?? [] ) {
     const available = Number(cls.system.hd?.value) || 0;
     if ( available < 1 ) continue;
@@ -29,7 +32,10 @@ for ( const actor of candidates ) {
     });
   }
 }
-if ( !options.length ) return ui.notifications.warn("No patient with unspent Hit Dice found.");
+if ( !options.length ) {
+  return ui.notifications.warn(`No patient with unspent Hit Dice found.${notOwned.length
+    ? " Ask a GM to run this macro for characters you don't own." : ""}`);
+}
 options.sort((a, b) => (b.targeted - a.targeted) || a.actor.name.localeCompare(b.actor.name));
 
 const choice = await DialogV2.prompt({
@@ -44,7 +50,8 @@ const choice = await DialogV2.prompt({
           ${options.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("")}
         </select>
       </div>
-      <p class="hint">The patient expends one Hit Die. Targeted creatures are listed first.</p>
+      <p class="hint">The patient expends one Hit Die. Targeted creatures are listed first.${notOwned.length
+        ? " Only a GM can treat characters you don't own." : ""}</p>
     </div>`,
   rejectClose: false,
   ok: { label: "Heal", icon: "fa-solid fa-heart", callback: (_event, button) => button.form.elements.target.value }

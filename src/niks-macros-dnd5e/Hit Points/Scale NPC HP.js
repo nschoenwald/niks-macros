@@ -2,16 +2,33 @@
 // Scales current and/or maximum HP of the selected NPCs by a percentage.
 // The HP before the first scaling is remembered on each NPC, and every percentage is applied to that original:
 // 150 % twice stays 150 %, and 100 % restores the original HP (and forgets it). Works for linked and unlinked tokens.
+// Damage or healing since the last scaling is kept in proportion. If the maximum HP was changed by anything else since
+// then (rerolled, edited), the HP at that point becomes the new original.
 // The dialog stays open, so you can try several values.
 
 const FLAG_SCOPE = "world";
 const FLAG_KEY = "hpScaleBase";
 
 const allSelected = canvas.tokens.controlled;
-const actors = [...new Set(allSelected.map(t => t.actor).filter(a => a?.type === "npc"))];
-if ( !actors.length ) return ui.notifications.warn("Select at least one NPC token.");
+const npcs = [...new Set(allSelected.map(t => t.actor).filter(a => a?.type === "npc"))];
+if ( !npcs.length ) return ui.notifications.warn("Select at least one NPC token.");
+const actors = npcs.filter(a => a.isOwner);
+if ( !actors.length ) return ui.notifications.warn("You don't own any of the selected NPCs.");
+const ignored = allSelected.filter(t => (t.actor?.type !== "npc") || !t.actor.isOwner).length;
 
 const presets = [50, 75, 100, 125, 150, 200];
+
+// The HP an NPC had before its first scaling. `last` is what this macro wrote most recently.
+function originalHp(actor, current) {
+  const stored = actor.getFlag(FLAG_SCOPE, FLAG_KEY);
+  if ( !stored ) return current;
+  const { max, value, last } = stored;
+  if ( !last ) return { max, value }; // stored by an older version of this macro
+  if ( last.max !== current.max ) return current;
+  if ( last.value === current.value ) return { max, value };
+  const ratio = last.value > 0 ? value / last.value : 1;
+  return { max, value: Math.round(current.value * ratio) };
+}
 
 async function scale(percent, doCurrent, doMax) {
   if ( !doCurrent && !doMax ) return ui.notifications.warn("Tick Current HP, Max HP or both.");
@@ -19,13 +36,14 @@ async function scale(percent, doCurrent, doMax) {
   let changed = 0;
   for ( const actor of actors ) {
     const src = actor._source.system.attributes.hp;
-    const base = actor.getFlag(FLAG_SCOPE, FLAG_KEY) ?? { max: Number(src.max) || 1, value: Number(src.value) || 0 };
-    const max = doMax ? Math.max(1, Math.round(base.max * factor)) : (Number(src.max) || 1);
-    const value = Math.min(doCurrent ? Math.max(0, Math.round(base.value * factor)) : Number(src.value) || 0, max);
+    const current = { max: Number(src.max) || 1, value: Number(src.value) || 0 };
+    const base = originalHp(actor, current);
+    const max = doMax ? Math.max(1, Math.round(base.max * factor)) : current.max;
+    const value = Math.min(doCurrent ? Math.max(0, Math.round(base.value * factor)) : current.value, max);
     const update = {
       "system.attributes.hp.max": max,
       "system.attributes.hp.value": value,
-      [`flags.${FLAG_SCOPE}.${FLAG_KEY}`]: (percent === 100) && doMax && doCurrent ? _del : base
+      [`flags.${FLAG_SCOPE}.${FLAG_KEY}`]: (percent === 100) && doMax && doCurrent ? _del : { ...base, last: { max, value } }
     };
     await actor.update(update);
     changed++;
@@ -42,8 +60,8 @@ content.innerHTML = `
     .nm-hp-scale .affect { display: flex; gap: 1rem; }
   </style>
   <div class="nm-hp-scale">
-    <p class="hint">${actors.length} NPC(s) selected${allSelected.length > actors.length
-      ? ` (${allSelected.length - actors.length} non-NPC token(s) ignored)` : ""}.
+    <p class="hint">${actors.length} NPC(s) selected${ignored
+      ? ` (${ignored} other token(s) ignored)` : ""}.
       Percentages always apply to each NPC's HP before its first scaling.</p>
     <div class="form-group">
       <label>Percent</label>

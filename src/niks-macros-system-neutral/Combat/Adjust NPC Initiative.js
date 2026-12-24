@@ -1,7 +1,8 @@
 // Adjust NPC Initiative - Foundry V14 (any system)
 // Adds or subtracts 5 from the initiative of every combatant without a player owner.
-// Combatants that haven't rolled initiative yet are left alone.
+// Combatants that haven't rolled initiative yet are left alone. GM only.
 
+if ( !game.user.isGM ) return ui.notifications.warn("Only a GM can adjust NPC initiative.");
 const combat = game.combat;
 if ( !combat ) return ui.notifications.warn("There is no active combat.");
 

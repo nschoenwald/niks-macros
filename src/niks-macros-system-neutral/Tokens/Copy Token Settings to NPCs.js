@@ -51,10 +51,17 @@ const makeSettings = () => ({
   ...(choice.scale ? { "texture.scaleX": data.texture.scaleX, "texture.scaleY": data.texture.scaleY } : {})
 });
 
+// Only unlinked tokens with their own permissions need their full actor. Building it for every token in the world is slow.
+const actorOf = t => ((!t.actorLink && t._source.delta?.ownership) ? t.actor : t.baseActor);
+const isNPC = t => {
+  const actor = actorOf(t);
+  return !!actor && !actor.hasPlayerOwner;
+};
+
 const scenes = choice.scope === "all" ? game.scenes.contents : [canvas.scene];
 const plan = scenes.map(scene => ({
   scene,
-  ids: scene.tokens.filter(t => t.actor && !t.actor.hasPlayerOwner && (t !== source)).map(t => t.id)
+  ids: scene.tokens.filter(t => (t !== source) && isNPC(t)).map(t => t.id)
 })).filter(p => p.ids.length);
 const total = plan.reduce((n, p) => n + p.ids.length, 0);
 if ( !total ) return ui.notifications.info("No other NPC tokens found.");

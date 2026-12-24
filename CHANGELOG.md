@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.7.0] - 2026-12-24
+### Changed
+- **Foundry 14.371**: This is now the minimum version.
+- **Roll NPC HP**: The Scene and Selected macros are now one macro that asks which tokens to roll for. Copies of either one you already imported are updated to the new macro.
+- **Token Light Picker** and **Tandem Footwork**: Distances are converted on scenes measured in metres.
+- **Delete Templates** and **Clean Up World Settings**: Ask for confirmation before deleting.
+- **Update All Token Bars**, **Copy Token Settings to NPCs** and **Roll NPC HP**: Faster in large worlds and scenes.
+
+### Fixed
+- **Remove Duplicate Walls**: No longer deletes a wall because a door is at the same spot on a different scene level, or one of two one-way walls that block opposite sides.
+- **Grid Scaler**: Scenes with a background offset stay aligned, regions shaped like a token keep their size in squares, and the initial view, note text and grid-shaped regions are scaled too.
+- **Scale NPC HP**: Scaling a wounded NPC again no longer heals it; its damage is kept in proportion. If its HP was rerolled or changed since the last scaling, the new HP counts as the original.
+- **Battle Medic**, **Tandem Footwork**, **Alert: Swap Initiative** and **Adjust NPC Initiative**: No longer roll or post a result the player isn't allowed to apply. They now say when a GM has to run the macro.
+- **Alert: Swap Initiative**: Two characters who both have Alert can swap with each other.
+- **XP Distribution**: Characters at the maximum level no longer show "Infinity XP to next level", and amounts below 1 XP per character are refused.
+- **Max HP Drain**: "From last damage" ignores healing rolls.
+- **Convert Currency to Gold**: Pressing Enter in the search field no longer converts the selected characters.
+- **Token Light Picker**: Keeps working on the chosen tokens after you switch to another scene.
+- **Clean Up World Settings**: Never lists settings that are still in use.
+
 ## [14.6.1] - 2026-11-30
 ### Changed
 - **Foundry 14.371**: Verified with Foundry 14.371. Nothing else changes.

@@ -16,7 +16,7 @@ const readForm = form => ({
   split: form.elements.distribution.value === "split",
   ids: characters.filter(a => form.elements[`actor-${a.id}`]?.checked).map(a => a.id)
 });
-const share = ({ total, split, ids }) => (split ? Math.floor(total / ids.length) : total);
+const share = ({ total, split, ids }) => Math.floor(split ? total / ids.length : total);
 
 const content = `
   <div class="form-group">
@@ -65,12 +65,15 @@ if ( !(result.total > 0) ) return ui.notifications.warn("Enter an XP amount grea
 if ( !result.ids.length ) return ui.notifications.warn("Select at least one character.");
 
 const award = share(result);
+if ( award < 1 ) return ui.notifications.warn("That is less than 1 XP per character.");
 const lines = [];
 const updates = result.ids.map(id => {
   const actor = game.actors.get(id);
   const xp = (Number(actor.system.details.xp?.value) || 0) + award;
-  const toNext = (Number(actor.system.details.xp?.max) || 0) - xp;
-  lines.push(`<li><strong>${esc(actor.name)}</strong>: +${award} XP (${toNext <= 0 ? "<strong>level up!</strong>" : `${toNext} XP to next level`})</li>`);
+  const toNext = (Number(actor.system.details.xp?.max) || 0) - xp; // Infinity at the maximum level
+  const status = toNext <= 0 ? "<strong>level up!</strong>"
+    : Number.isFinite(toNext) ? `${toNext} XP to next level` : "maximum level";
+  lines.push(`<li><strong>${esc(actor.name)}</strong>: +${award} XP (${status})</li>`);
   return { _id: id, "system.details.xp.value": xp };
 });
 await Actor.implementation.updateDocuments(updates);

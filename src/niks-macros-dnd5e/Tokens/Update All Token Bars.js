@@ -25,7 +25,8 @@ const differs = data => Object.entries(wanted).some(([k, v]) => foundry.utils.ge
 
 let tokenCount = 0;
 for ( const scene of game.scenes ) {
-  const updates = scene.tokens.filter(t => t.actor && differs(t)).map(t => ({ _id: t.id, ...wanted }));
+  // baseActor, not actor: building the full actor of every unlinked token in the world is slow.
+  const updates = scene.tokens.filter(t => t.baseActor && differs(t)).map(t => ({ _id: t.id, ...wanted }));
   if ( !updates.length ) continue;
   await scene.updateEmbeddedDocuments("Token", updates);
   tokenCount += updates.length;
